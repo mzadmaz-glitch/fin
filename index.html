@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Full Medical Dashboard Simulation</title>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* ================= GLOBAL VARIABLES & RESET ================= */
+        :root {
+            --primary-blue: #1976d2;
+            --sidebar-bg: #111827; 
+            --bg-color: #f3f4f6;
+            --text-primary: rgba(0, 0, 0, 0.87);
+            --text-secondary: rgba(0, 0, 0, 0.6);
+            --border-color: #e0e0e0;
+            --warning-orange: #ed6c02;
+            --danger-red: #d32f2f;
+            --success-green: #2e7d32;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            min-height: 100vh;
+            color: var(--text-primary);
+        }
+
+        /* ================= SIDEBAR ================= */
+        .sidebar {
+            width: 260px;
+            background-color: var(--sidebar-bg);
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            height: 100%;
+            left: 0;
+            top: 0;
+            z-index: 10;
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            font-weight: bold;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .nav-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            margin-top: 10px;
+        }
+
+        .nav-item {
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            transition: background 0.2s;
+            font-size: 0.9rem;
+            color: #b0b8c4;
+            border-left: 4px solid transparent;
+        }
+
+        .nav-item:hover {
+            background-color: rgba(255,255,255,0.05);
+            color: #fff;
+        }
+
+        .nav-item.active {
+            background-color: rgba(25, 118, 210, 0.15);
+            color: #90caf9;
+            border-left-color: #90caf9;
+        }
+
+        .nav-icon {
+            margin-right: 15px;
+            font-size: 20px;
+        }
+
+        /* ================= MAIN CONTENT ================= */
+        .main-content {
+            margin-left: 260px; 
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            width: calc(100% - 260px);
+        }
+
+        /* HEADER */
+        .top-header {
+            background: #fff;
+            height: 64px;
+            padding: 0 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0px 2px 4px -1px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 5;
+        }
+
+        .page-title {
+            font-size: 1.25rem;
+            font-weight: 500;
+        }
+
+        .status-badge {
+            background-color: #fff3e0;
+            color: #e65100;
+            padding: 6px 12px;
+            border-radius: 16px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            letter-spacing: 0.5px;
+            border: 1px solid #ffe0b2;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        /* SCROLLABLE AREA */
+        .content-scroll {
+            padding: 24px;
+            padding-bottom: 100px;
+            overflow-y: auto;
+        }
+
+        /* ================= COLLAPSIBLE CARDS ================= */
+        .card {
+            background: #fff;
+            border-radius: 4px;
+            box-shadow: 0px 2px 1px -1px rgba(0,0,0,0.2), 0px 1px 1px 0px rgba(0,0,0,0.14);
+            margin-bottom: 24px;
+            overflow: hidden;
+        }
+
+        .card-header {
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .card-header:hover {
+            background-color: #f9f9f9;
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            color: var(--primary-blue);
+            font-weight: 500;
+            margin: 0;
+        }
+
+        .expand-icon {
+            color: var(--text-secondary);
+            transition: transform 0.3s ease;
+        }
+
+        .card-header.collapsed .expand-icon {
+            transform: rotate(180deg);
+        }
+
+        .card-body {
+            padding: 0 16px 16px 16px;
+            max-height: 1000px; 
+            opacity: 1;
+            transition: all 0.3s ease-in-out;
+            overflow: hidden;
+        }
+
+        .card-body.collapsed {
+            max-height: 0;
+            padding-bottom: 0;
+            opacity: 0;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 16px;
+            padding-top: 10px;
+        }
+        .info-item label { display: block; font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 4px; }
+        .info-item span { display: block; font-size: 0.9rem; font-weight: 400; }
+
+        /* ================= UPLOAD & DROPDOWN SECTION ================= */
+        .form-row {
+            display: flex;
+            gap: 20px;
+            align-items: flex-start;
+            margin-top: 10px;
+        }
+
+        .form-col { flex: 1; }
+        .form-col-small { flex: 0 0 250px; }
+
+        /* Styled Select */
+        .mui-select {
+            width: 100%;
+            padding: 14px;
+            border-radius: 4px;
+            border: 1px solid rgba(0,0,0,0.23);
+            background: transparent;
+            font-size: 1rem;
+            color: var(--text-primary);
+            cursor: pointer;
+        }
+        .mui-select:focus { outline: none; border-color: var(--primary-blue); border-width: 2px; padding: 13px; }
+
+        /* Upload Box */
+        .upload-box {
+            border: 1px dashed rgba(0, 0, 0, 0.23);
+            border-radius: 4px;
+            padding: 20px;
+            text-align: center;
+            background: #fafafa;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .upload-box:hover { border-color: var(--primary-blue); background: rgba(25, 118, 210, 0.04); }
+
+        /* MAPPING NEW CLASSES TO OLD STYLES 
+           This ensures the "Shape" doesn't change even with new codes 
+        */
+        
+        /* Map 'browse' button style */
+        .css-zkvbm9 { 
+            color: var(--primary-blue); 
+            text-decoration: underline; 
+            background: none; 
+            border: none; 
+            font-size: 1rem; 
+            cursor: pointer; 
+            padding: 0;
+            font-family: inherit;
+        }
+
+        .upload-box.has-file {
+            border-style: solid;
+            border-color: var(--success-green);
+            background-color: rgba(46, 125, 50, 0.04);
+        }
+
+        /* ================= FOOTERS (TIMER & ACTIONS) ================= */
+        .sticky-footer-wrapper {
+            position: fixed;
+            bottom: 0;
+            right: 0;
+            width: calc(100% - 260px);
+            padding: 16px 24px;
+            z-index: 100;
+            pointer-events: none;
+        }
+
+        /* Timer Bar */
+        .timer-bar {
+            background-color: var(--warning-orange);
+            color: #fff;
+            padding: 12px 16px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            box-shadow: 0px 6px 10px rgba(0,0,0,0.14);
+            pointer-events: auto;
+            transition: opacity 0.5s, transform 0.5s;
+        }
+
+        /* Map Timer Message style */
+        .css-1xsto0d {
+            flex-grow: 1; 
+            font-size: 0.9rem;
+        }
+
+        /* Action Buttons Container */
+        .action-buttons {
+            display: flex;
+            justify-content: flex-end;
+            gap: 16px;
+            background: #fff;
+            padding: 16px;
+            border-top: 1px solid #eee;
+            box-shadow: 0px -2px 10px rgba(0,0,0,0.05);
+            pointer-events: auto;
+            opacity: 0;
+            transform: translateY(100%);
+            transition: opacity 0.4s, transform 0.4s;
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .timer-bar.hide { opacity: 0; transform: translateY(20px); pointer-events: none; }
+        .action-buttons.show { opacity: 1; transform: translateY(0); }
+
+        /* Standard Buttons */
+        .btn, .css-1ja3u6y {
+            border: none;
+            border-radius: 4px;
+            padding: 8px 22px;
+            font-family: inherit;
+            font-weight: 500;
+            text-transform: uppercase;
+            cursor: pointer;
+            box-shadow: 0px 3px 1px -2px rgba(0,0,0,0.2), 0px 2px 2px 0px rgba(0,0,0,0.14);
+            transition: 0.2s;
+            color: #fff;
+        }
+
+        .btn-reject { background-color: var(--danger-red); }
+        .btn-reject:hover { background-color: #c62828; }
+
+        /* Map Accept Button Style */
+        .css-1ja3u6y { background-color: var(--primary-blue); }
+        .css-1ja3u6y:hover { background-color: #1565c0; }
+
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <span class="material-icons">local_hospital</span>
+            <span>MEDICAL PORTAL</span>
+        </div>
+        <ul class="nav-list">
+            <li class="nav-item">
+                <span class="material-icons nav-icon">dashboard</span> Dashboard
+            </li>
+            <li class="nav-item active">
+                <span class="material-icons nav-icon">assignment</span> Referral Details
+            </li>
+            <li class="nav-item">
+                <span class="material-icons nav-icon">people</span> Patients
+            </li>
+            <li class="nav-item">
+                <span class="material-icons nav-icon">settings</span> Settings
+            </li>
+        </ul>
+    </aside>
+
+    <main class="main-content">
+        <header class="top-header">
+            <div style="display: flex; align-items: center; gap: 15px;">
+                <span class="material-icons" style="color:#666; cursor:pointer;">menu</span>
+                <span class="page-title">Referral Details</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 15px;">
+                <div class="status-badge">PENDING</div>
+                <span class="material-icons" style="color:#666; cursor:pointer;">account_circle</span>
+            </div>
+        </header>
+
+        <div class="content-scroll">
+            
+            <div class="card">
+                <div class="card-header" onclick="toggleCard(this)">
+                    <h3 class="card-title">Patient Information</h3>
+                    <span class="material-icons expand-icon">expand_less</span>
+                </div>
+                <div class="card-body">
+                    <div class="info-grid">
+                        <div class="info-item"><label>Full Name</label><span>Walaa Alotaibi</span></div>
+                        <div class="info-item"><label>National ID</label><span>1068754793</span></div>
+                        <div class="info-item"><label>DOB</label><span>Feb 11, 1956</span></div>
+                        <div class="info-item"><label>Gender</label><span>Female</span></div>
+                        <div class="info-item"><label>Nationality</label><span>SAUDI</span></div>
+                        <div class="info-item"><label>Mobile</label><span>+966540951207</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header" onclick="toggleCard(this)">
+                    <h3 class="card-title">Case Details</h3>
+                    <span class="material-icons expand-icon">expand_less</span>
+                </div>
+                <div class="card-body">
+                    <div class="info-grid">
+                        <div class="info-item"><label>Request Date</label><span>2026-01-21</span></div>
+                        <div class="info-item"><label>Referral Type</label><span>Long Term Care</span></div>
+                        <div class="info-item"><label>Main Specialty</label><span>Extended Care</span></div>
+                        <div class="info-item"><label>Source Provider</label><span>Prince Mohammed Hospital</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header" onclick="toggleCard(this)">
+                    <h3 class="card-title">File Upload & Decision</h3>
+                    <span class="material-icons expand-icon">expand_less</span>
+                </div>
+                <div class="card-body">
+                    <div class="form-row">
+                        <div class="form-col-small">
+                            <label style="display:block; margin-bottom:8px; font-size:0.85rem; color:var(--text-secondary);">Action Category</label>
+                            
+                            <select class="mui-select">
+                                <option disabled selected>Select...</option>
+                                <option value="accept">Acceptance</option>
+                                <option value="reject">Rejection</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-col upload-box" id="uploadBoxArea" onclick="triggerUpload()">
+                            <input type="file" id="fileInput" style="display: none;">
+                            <span id="uploadIcon" class="material-icons" style="font-size: 40px; color: var(--primary-blue); margin-bottom: 8px;">cloud_upload</span>
+                            <p id="uploadMainText" style="margin:0;">
+                                <button class="MuiTypography-root MuiTypography-body2 MuiLink-root MuiLink-underlineAlways MuiLink-button css-zkvbm9" onclick="event.stopPropagation(); triggerUpload();">browse</button>
+                            </p>
+                            <span id="uploadSubText" style="font-size:0.75rem; color:var(--text-secondary); margin-top:5px;">Allowed: .pdf, .jpeg, .png</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div> 
+        
+        <div class="sticky-footer-wrapper">
+            
+            <div id="timerBar" class="timer-bar">
+                <span class="material-icons" style="margin-right: 12px;">warning</span>
+                
+                <div class="MuiAlert-message css-1xsto0d">
+                    Waiting period active. Time remaining: <strong id="timerDisplay" style="text-decoration: underline;">00:30</strong>
+                </div>
+
+                <span class="material-icons" style="cursor:pointer; opacity:0.7;">close</span>
+            </div>
+
+            <div id="actionFooter" class="action-buttons">
+                <button class="btn btn-reject" onclick="handleReject()">Reject Referral</button>
+                
+                <button class="MuiButtonBase-root MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeSmall MuiButton-containedSizeSmall MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeSmall MuiButton-containedSizeSmall css-1ja3u6y" tabindex="0" type="button" onclick="handleAccept()">Accept Referral</button>
+            </div>
+
+        </div>
+
+    </main>
+
+    <script>
+        // --- 1. Accordion Logic ---
+        function toggleCard(headerElement) {
+            const body = headerElement.nextElementSibling;
+            headerElement.classList.toggle('collapsed');
+            body.classList.toggle('collapsed');
+        }
+
+        // --- 2. TIMER LOGIC (PERSISTENT & STATIC DISPLAY) ---
+        const DURATION_SECONDS = 30; // 30 Seconds
+        const STORAGE_KEY = 'referral_timer_end';
+
+        const timerDisplay = document.getElementById('timerDisplay');
+        const timerBar = document.getElementById('timerBar');
+        const actionFooter = document.getElementById('actionFooter');
+
+        function startSmartTimer() {
+            const now = Date.now();
+            let targetTime = localStorage.getItem(STORAGE_KEY);
+
+            // Set new timer if none exists
+            if (!targetTime) {
+                targetTime = now + (DURATION_SECONDS * 1000);
+                localStorage.setItem(STORAGE_KEY, targetTime);
+            } else {
+                targetTime = parseInt(targetTime, 10);
+            }
+
+            // Calculate remaining time for display ONCE
+            let remainingMs = targetTime - now;
+            let remainingSec = Math.ceil(remainingMs / 1000);
+
+            // Display initial time (Static)
+            if (remainingSec > 0) {
+                updateDisplay(remainingSec);
+            }
+
+            // Background interval to check expiration
+            const interval = setInterval(() => {
+                const currentNow = Date.now();
+                const currentRemaining = targetTime - currentNow;
+
+                // Only check for finish, DO NOT update display
+                if (currentRemaining <= 0) {
+                    clearInterval(interval);
+                    finishTimer();
+                    localStorage.removeItem(STORAGE_KEY);
+                }
+            }, 1000); 
+        }
+
+        function updateDisplay(seconds) {
+            if (seconds < 0) seconds = 0;
+            const m = Math.floor(seconds / 60);
+            const s = seconds % 60;
+            timerDisplay.textContent = 
+                `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+        }
+
+        function finishTimer() {
+            if (timerBar.style.display === 'none') return;
+            timerBar.classList.add('hide');
+            setTimeout(() => {
+                timerBar.style.display = 'none';
+                actionFooter.classList.add('show');
+            }, 500);
+        }
+
+        startSmartTimer();
+
+
+        // --- 3. File Upload Visual Feedback ---
+        const fileInput = document.getElementById('fileInput');
+        const uploadBoxArea = document.getElementById('uploadBoxArea');
+        const uploadIcon = document.getElementById('uploadIcon');
+        const uploadMainText = document.getElementById('uploadMainText');
+        const uploadSubText = document.getElementById('uploadSubText');
+
+        function triggerUpload() {
+            fileInput.click(); 
+        }
+
+        fileInput.addEventListener('change', function() {
+            if (this.files && this.files[0]) {
+                const file = this.files[0];
+                const fileName = file.name;
+                const fileSize = (file.size / 1024).toFixed(1) + ' KB';
+
+                uploadBoxArea.classList.add('has-file');
+                uploadIcon.textContent = 'description';
+                uploadIcon.style.color = '#1976d2';
+                // Note: Updating innerHTML here to keep the browse button structure would be tricky, 
+                // so we just show the filename as bold text for the simulation.
+                uploadMainText.innerHTML = `<span style="font-weight:bold; color:#1976d2;">${fileName}</span>`;
+                uploadSubText.innerHTML = `<span style="color:#2e7d32; font-weight:500;">Size: ${fileSize} - Ready</span>`;
+            }
+        });
+
+        // --- 4. Action Button Handlers ---
+        function handleReject() {
+            if (confirm("⚠️ CONFIRM REJECTION\n\nAre you sure you want to REJECT this referral?")) {
+                alert("❌ Referral has been REJECTED.\nNotification sent to provider.");
+            }
+        }
+
+        function handleAccept() {
+            if (confirm("✅ CONFIRM ACCEPTANCE\n\nAre you sure you want to ACCEPT this referral?")) {
+                alert("🎉 Referral has been ACCEPTED.\nPatient file updated successfully.");
+            }
+        }
+
+    </script>
+</body>
+</html>
